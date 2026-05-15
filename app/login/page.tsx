@@ -90,9 +90,14 @@ export default function LoginPage() {
         </form>
 
         <div className="mt-6 text-center text-sm text-[var(--text-secondary)]">
-          <p>Default credentials:</p>
-          <p>Username: <strong>pemilik</strong> atau <strong>kasir</strong></p>
-          <p>Password: <strong>admin123</strong></p>
+          <p className="font-medium mb-2">Kredensial Default:</p>
+          <div className="space-y-1">
+            <p><strong>Owner:</strong> owner / admin123</p>
+            <p><strong>Manager:</strong> manager / admin123</p>
+            <p><strong>Kepala Shift:</strong> kepala-shift / admin123</p>
+            <p><strong>Kasir:</strong> kasir / admin123</p>
+            <p><strong>Kurir:</strong> kurir / admin123</p>
+          </div>
         </div>
       </Card>
     </div>

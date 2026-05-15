@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyToken } from '@/lib/auth';
+import { createAuditLog, getClientInfo } from '@/lib/audit';
 
 export async function GET(
   request: NextRequest,
@@ -130,6 +131,23 @@ export async function PUT(
         },
       },
     });
+
+    // Create audit log for important changes
+    if (status || paymentStatus) {
+      const clientInfo = getClientInfo(request);
+      await createAuditLog({
+        action: status ? 'UPDATE_STATUS' : 'UPDATE_PAYMENT',
+        entity: 'Transaction',
+        entityId: id,
+        oldValue: {
+          status: transaction.status,
+          paymentStatus: transaction.paymentStatus,
+        },
+        newValue: updateData,
+        userId: payload.userId,
+        ...clientInfo,
+      });
+    }
 
     return NextResponse.json({ transaction: updatedTransaction });
   } catch (error) {

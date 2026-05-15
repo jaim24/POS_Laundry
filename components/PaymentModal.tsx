@@ -18,13 +18,35 @@ export function PaymentModal({ transactionId, totalAmount, onSuccess, onClose }:
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const change = parseFloat(amountPaid) - totalAmount;
+  const parseAmount = (value: string) => {
+    return parseFloat(value.replace(/[^0-9]/g, '')) || 0;
+  };
+
+  const formatCurrency = (value: string) => {
+    const number = parseAmount(value);
+    if (number === 0) return '';
+    return number.toLocaleString('id-ID');
+  };
+
+  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    const formatted = formatCurrency(value);
+    setAmountPaid(formatted);
+  };
+
+  const setQuickAmount = (amount: number) => {
+    setAmountPaid(amount.toLocaleString('id-ID'));
+  };
+
+  const change = parseAmount(amountPaid) - totalAmount;
+
+  const quickAmounts = [10000, 20000, 50000, 100000];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
-    const paid = parseFloat(amountPaid);
+    const paid = parseAmount(amountPaid);
     if (paid < totalAmount) {
       setError('Jumlah pembayaran tidak mencukupi');
       return;
@@ -81,16 +103,45 @@ export function PaymentModal({ transactionId, totalAmount, onSuccess, onClose }:
             ]}
           />
 
-          <Input
-            label="Jumlah Dibayar"
-            type="number"
-            value={amountPaid}
-            onChange={(e) => setAmountPaid(e.target.value)}
-            placeholder="0"
-            required
-          />
+          <div>
+            <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">
+              Nominal Cepat
+            </label>
+            <div className="grid grid-cols-4 gap-2 mb-3">
+              {quickAmounts.map((amount) => (
+                <Button
+                  key={amount}
+                  type="button"
+                  variant="secondary"
+                  size="small"
+                  onClick={() => setQuickAmount(amount)}
+                >
+                  {(amount / 1000)}k
+                </Button>
+              ))}
+            </div>
+          </div>
 
-          {amountPaid && parseFloat(amountPaid) >= totalAmount && (
+          <div>
+            <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">
+              Jumlah Dibayar
+            </label>
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]">
+                Rp
+              </span>
+              <input
+                type="text"
+                value={amountPaid}
+                onChange={handleAmountChange}
+                placeholder="0"
+                required
+                className="w-full pl-10 pr-4 py-2 border border-[var(--border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)] bg-[var(--background)] text-[var(--text-primary)]"
+              />
+            </div>
+          </div>
+
+          {amountPaid && parseAmount(amountPaid) >= totalAmount && (
             <div className="p-4 bg-green-50 border border-[var(--success)] rounded-lg">
               <div className="text-sm text-[var(--text-secondary)] mb-1">Kembalian</div>
               <div className="text-2xl font-bold text-[var(--success)]">

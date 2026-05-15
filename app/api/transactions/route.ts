@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { generateTransactionNumber } from '@/lib/auth';
+import { generateTransactionNumber, verifyToken } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
   try {
@@ -52,6 +52,24 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const token = request.cookies.get('auth-token')?.value;
+
+    if (!token) {
+      return NextResponse.json(
+        { error: 'Tidak terautentikasi' },
+        { status: 401 }
+      );
+    }
+
+    const payload = verifyToken(token);
+
+    if (!payload) {
+      return NextResponse.json(
+        { error: 'Token tidak valid' },
+        { status: 401 }
+      );
+    }
+
     const data = await request.json();
     const { customerId, items, paymentMethod, amountPaid, notes } = data;
 
@@ -67,12 +85,31 @@ export async function POST(request: NextRequest) {
       0
     );
 
+    // Get or create default branch
+    let branchId = payload.branchId;
+    if (!branchId) {
+      let defaultBranch = await prisma.branch.findFirst({
+        where: { name: 'Cabang Utama' },
+      });
+
+      if (!defaultBranch) {
+        defaultBranch = await prisma.branch.create({
+          data: {
+            name: 'Cabang Utama',
+            isActive: true,
+          },
+        });
+      }
+
+      branchId = defaultBranch.id;
+    }
+
     const transaction = await prisma.transaction.create({
       data: {
         transactionNumber: generateTransactionNumber(),
-        branchId: data.branchId || 'default-branch', // TODO: Get from user's branch
+        branchId,
         customerId,
-        kasirId: data.kasirId,
+        kasirId: payload.userId,
         status: 'DITERIMA',
         paymentStatus: amountPaid ? 'LUNAS' : 'BELUM_LUNAS',
         paymentMethod: amountPaid ? paymentMethod : null,
@@ -92,7 +129,7 @@ export async function POST(request: NextRequest) {
           create: {
             oldStatus: null,
             newStatus: 'DITERIMA',
-            changedById: data.kasirId,
+            changedById: payload.userId,
           },
         },
       },

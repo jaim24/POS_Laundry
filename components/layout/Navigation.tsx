@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, ShoppingCart, Scissors, FileText, LogOut, Shirt } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, Scissors, FileText, LogOut, Shirt, Building2, Clock, CheckSquare, Users, Shield, UserCircle } from 'lucide-react';
 
 export function Navigation() {
   const { user, logout } = useAuth();
@@ -14,8 +14,14 @@ export function Navigation() {
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['OWNER', 'MANAGER', 'KEPALA_SHIFT', 'KASIR', 'KURIR'] },
     { href: '/dashboard/courier', label: 'Tugas Antar-Jemput', icon: ShoppingCart, roles: ['KURIR'] },
     { href: '/dashboard/transactions', label: 'Transaksi', icon: ShoppingCart, roles: ['OWNER', 'MANAGER', 'KEPALA_SHIFT', 'KASIR'] },
+    { href: '/dashboard/approvals', label: 'Approval', icon: CheckSquare, roles: ['OWNER', 'MANAGER', 'KEPALA_SHIFT'] },
+    { href: '/dashboard/shifts', label: 'Shift', icon: Clock, roles: ['OWNER', 'MANAGER', 'KEPALA_SHIFT'] },
+    { href: '/dashboard/users', label: 'User', icon: Users, roles: ['OWNER'] },
+    { href: '/dashboard/branches', label: 'Cabang', icon: Building2, roles: ['OWNER'] },
     { href: '/dashboard/services', label: 'Layanan', icon: Scissors, roles: ['OWNER', 'MANAGER'] },
     { href: '/dashboard/reports', label: 'Laporan', icon: FileText, roles: ['OWNER', 'MANAGER', 'KEPALA_SHIFT'] },
+    { href: '/dashboard/audit-logs', label: 'Audit Log', icon: Shield, roles: ['OWNER'] },
+    { href: '/dashboard/profile', label: 'Profil', icon: UserCircle, roles: ['OWNER', 'MANAGER', 'KEPALA_SHIFT', 'KASIR', 'KURIR'] },
   ];
 
   const visibleItems = navItems.filter((item) =>
@@ -57,11 +63,17 @@ export function Navigation() {
 
       <div className="p-4 border-t border-[var(--border-light)] bg-[var(--surface)]">
         <div className="flex items-center gap-3 px-4 py-3 mb-4 rounded-xl bg-[var(--neutral-light)] border border-[var(--border-light)]">
-          <div className="w-8 h-8 rounded-full bg-[var(--primary)] text-white flex items-center justify-center font-bold">
-            {user?.username?.charAt(0).toUpperCase()}
+          <div className="w-8 h-8 rounded-full bg-[var(--primary)] text-white flex items-center justify-center font-bold overflow-hidden">
+            {user?.photoUrl ? (
+              <img src={user.photoUrl} alt="Profile" className="w-full h-full object-cover" />
+            ) : (
+              (user?.displayName?.charAt(0) || user?.username?.charAt(0))?.toUpperCase()
+            )}
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-bold text-[var(--text-primary)] truncate">{user?.username}</div>
+            <div className="text-sm font-bold text-[var(--text-primary)] truncate">
+              {user?.displayName || user?.username}
+            </div>
             <div className="text-xs text-[var(--text-secondary)]">
               {user?.role === 'OWNER' ? 'Owner' :
                user?.role === 'MANAGER' ? 'Manager' :

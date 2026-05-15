@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { PaymentModal } from '@/components/PaymentModal';
+import { AssignKurirModal } from '@/components/AssignKurirModal';
 
 interface Transaction {
   id: string;
@@ -25,6 +26,9 @@ interface Transaction {
   kasir: {
     username: string;
   };
+  kurir?: {
+    username: string;
+  };
   items: Array<{
     id: string;
     quantity: number;
@@ -37,21 +41,23 @@ interface Transaction {
   }>;
 }
 
-export default function TransactionDetailPage({ params }: { params: { id: string } }) {
+export default function TransactionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const { user } = useAuth();
+  const unwrappedParams = use(params);
   const [transaction, setTransaction] = useState<Transaction | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showAssignKurirModal, setShowAssignKurirModal] = useState(false);
 
   useEffect(() => {
     fetchTransaction();
-  }, [params.id]);
+  }, [unwrappedParams.id]);
 
   const fetchTransaction = async () => {
     try {
-      const response = await fetch(`/api/transactions/${params.id}`);
+      const response = await fetch(`/api/transactions/${unwrappedParams.id}`);
       const data = await response.json();
       setTransaction(data.transaction);
     } catch (error) {
@@ -66,7 +72,7 @@ export default function TransactionDetailPage({ params }: { params: { id: string
 
     setUpdating(true);
     try {
-      const response = await fetch(`/api/transactions/${params.id}`, {
+      const response = await fetch(`/api/transactions/${unwrappedParams.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -179,14 +185,14 @@ export default function TransactionDetailPage({ params }: { params: { id: string
                 <tbody>
                   {transaction.items.map((item) => (
                     <tr key={item.id} className="border-t border-[var(--border)]">
-                      <td className="p-3 text-sm">{item.service.name}</td>
-                      <td className="p-3 text-sm text-right">{item.quantity} {item.service.unit}</td>
-                      <td className="p-3 text-sm text-right">Rp {item.unitPrice.toLocaleString('id-ID')}</td>
-                      <td className="p-3 text-sm text-right font-medium">Rp {item.subtotal.toLocaleString('id-ID')}</td>
+                      <td className="p-3 text-sm text-[var(--text-primary)]">{item.service.name}</td>
+                      <td className="p-3 text-sm text-right text-[var(--text-primary)]">{item.quantity} {item.service.unit}</td>
+                      <td className="p-3 text-sm text-right text-[var(--text-primary)]">Rp {item.unitPrice.toLocaleString('id-ID')}</td>
+                      <td className="p-3 text-sm text-right font-medium text-[var(--text-primary)]">Rp {item.subtotal.toLocaleString('id-ID')}</td>
                     </tr>
                   ))}
                   <tr className="border-t-2 border-[var(--border)] bg-[var(--background)]">
-                    <td colSpan={3} className="p-3 text-right font-bold">Total</td>
+                    <td colSpan={3} className="p-3 text-right font-bold text-[var(--text-primary)]">Total</td>
                     <td className="p-3 text-right font-bold text-[var(--primary)]">
                       Rp {transaction.totalAmount.toLocaleString('id-ID')}
                     </td>
@@ -225,28 +231,46 @@ export default function TransactionDetailPage({ params }: { params: { id: string
             <div className="space-y-3 text-sm">
               <div>
                 <span className="text-[var(--text-secondary)]">Pelanggan</span>
-                <p className="font-medium">{transaction.customer.name}</p>
+                <p className="font-medium text-[var(--text-primary)]">{transaction.customer.name}</p>
                 <p className="text-[var(--text-secondary)]">{transaction.customer.phone}</p>
               </div>
               <div>
                 <span className="text-[var(--text-secondary)]">Kasir</span>
-                <p className="font-medium">{transaction.kasir.username}</p>
+                <p className="font-medium text-[var(--text-primary)]">{transaction.kasir.username}</p>
               </div>
+              {transaction.kurir && (
+                <div>
+                  <span className="text-[var(--text-secondary)]">Kurir</span>
+                  <p className="font-medium text-[var(--text-primary)]">{transaction.kurir.username}</p>
+                </div>
+              )}
+              {(user?.role === 'KEPALA_SHIFT' || user?.role === 'MANAGER' || user?.role === 'OWNER') && (
+                <div className="pt-2">
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    onClick={() => setShowAssignKurirModal(true)}
+                    className="w-full"
+                  >
+                    {transaction.kurir ? 'Ubah Kurir' : 'Assign Kurir'}
+                  </Button>
+                </div>
+              )}
               {transaction.paymentMethod && (
                 <div>
                   <span className="text-[var(--text-secondary)]">Metode Pembayaran</span>
-                  <p className="font-medium">{transaction.paymentMethod}</p>
+                  <p className="font-medium text-[var(--text-primary)]">{transaction.paymentMethod}</p>
                 </div>
               )}
               {transaction.amountPaid && (
                 <>
                   <div>
                     <span className="text-[var(--text-secondary)]">Jumlah Dibayar</span>
-                    <p className="font-medium">Rp {transaction.amountPaid.toLocaleString('id-ID')}</p>
+                    <p className="font-medium text-[var(--text-primary)]">Rp {transaction.amountPaid.toLocaleString('id-ID')}</p>
                   </div>
                   <div>
                     <span className="text-[var(--text-secondary)]">Kembalian</span>
-                    <p className="font-medium">Rp {(transaction.change || 0).toLocaleString('id-ID')}</p>
+                    <p className="font-medium text-[var(--text-primary)]">Rp {(transaction.change || 0).toLocaleString('id-ID')}</p>
                   </div>
                 </>
               )}
@@ -261,6 +285,15 @@ export default function TransactionDetailPage({ params }: { params: { id: string
           totalAmount={transaction.totalAmount}
           onSuccess={fetchTransaction}
           onClose={() => setShowPaymentModal(false)}
+        />
+      )}
+
+      {showAssignKurirModal && transaction && (
+        <AssignKurirModal
+          transactionId={transaction.id}
+          currentKurirId={transaction.kurir?.username}
+          onSuccess={fetchTransaction}
+          onClose={() => setShowAssignKurirModal(false)}
         />
       )}
     </div>

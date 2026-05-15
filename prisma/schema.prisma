@@ -29,6 +29,8 @@ model User {
   id        String   @id @default(cuid())
   username  String   @unique
   password  String
+  displayName String?
+  photoUrl    String?
   role      Role     @default(KASIR)
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
@@ -41,7 +43,7 @@ model User {
 
   transactionsKasir Transaction[] @relation("TransactionKasir")
   transactionsKurir Transaction[] @relation("TransactionKurir")
-  
+
   shiftsOpened Shift[] @relation("ShiftOpenedBy")
   shiftsClosed Shift[] @relation("ShiftClosedBy")
 
@@ -49,6 +51,7 @@ model User {
   approvalsHandled   ApprovalRequest[] @relation("ApprovalHandledBy")
 
   statusChanges OrderStatusHistory[]
+  auditLogs     AuditLog[]
 
   @@map("users")
 }
@@ -138,7 +141,10 @@ model Transaction {
   change      Float?
   
   isVoid      Boolean @default(false)
-  
+
+  pickupPhoto String?
+  deliveryPhoto String?
+
   notes       String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -234,4 +240,20 @@ enum PaymentMethod {
   TUNAI
   TRANSFER
   QRIS
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  entity    String
+  entityId  String
+  oldValue  Json?
+  newValue  Json?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@map("audit_logs")
 }

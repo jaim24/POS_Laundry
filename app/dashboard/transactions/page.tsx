@@ -116,15 +116,15 @@ export default function TransactionsPage() {
               <tbody>
                 {filteredTransactions.map((transaction) => (
                   <tr key={transaction.id} className="border-t border-[var(--border)] hover:bg-[var(--background)]">
-                    <td className="p-3 text-sm font-medium">{transaction.transactionNumber}</td>
+                    <td className="p-3 text-sm font-medium text-[var(--text-primary)]">{transaction.transactionNumber}</td>
                     <td className="p-3 text-sm">
-                      <div>{transaction.customer.name}</div>
+                      <div className="text-[var(--text-primary)]">{transaction.customer.name}</div>
                       <div className="text-xs text-[var(--text-secondary)]">{transaction.customer.phone}</div>
                     </td>
-                    <td className="p-3 text-sm">
+                    <td className="p-3 text-sm text-[var(--text-primary)]">
                       {new Date(transaction.createdAt).toLocaleDateString('id-ID')}
                     </td>
-                    <td className="p-3 text-sm text-right font-medium">
+                    <td className="p-3 text-sm text-right font-medium text-[var(--text-primary)]">
                       Rp {transaction.totalAmount.toLocaleString('id-ID')}
                     </td>
                     <td className="p-3 text-center">

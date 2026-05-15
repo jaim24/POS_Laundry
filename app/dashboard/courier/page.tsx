@@ -2,9 +2,9 @@
 
 import { useAuth } from '@/contexts/AuthContext';
 import { Card } from '@/components/ui/Card';
-import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import { useEffect, useCallback, useState } from 'react';
 import { MapPin, CheckCircle2, Clock, Package } from 'lucide-react';
-
 interface DeliveryTask {
   id: string;
   transactionNumber: string;
@@ -13,6 +13,7 @@ interface DeliveryTask {
   address?: string;
   status: string;
   deliveryStatus: string;
+  notes?: string;
 }
 
 export default function CourierPage() {
@@ -20,12 +21,9 @@ export default function CourierPage() {
   const [pickupTasks, setPickupTasks] = useState<DeliveryTask[]>([]);
   const [deliveryTasks, setDeliveryTasks] = useState<DeliveryTask[]>([]);
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchTasks();
-  }, []);
-
-  const fetchTasks = async () => {
+  const [updating, setUpdating] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState<string | null>(null);
+  const fetchTasks = useCallback(async () => {
     try {
       const response = await fetch('/api/courier/tasks');
       if (response.ok) {
@@ -38,6 +36,71 @@ export default function CourierPage() {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    fetchTasks();
+  }, [fetchTasks]);
+  const updateDeliveryStatus = async (taskId: string, newStatus: string) => {
+    setUpdating(taskId);
+    try {
+      const response = await fetch(`/api/courier/tasks/${taskId}/update-status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deliveryStatus: newStatus }),
+      });
+
+      if (response.ok) {
+        fetchTasks();
+      } else {
+        const data = await response.json();
+        alert(data.error || 'Gagal update status');
+      }
+    } catch (error) {
+      console.error('Update status error:', error);
+      alert('Terjadi kesalahan');
+    } finally {
+      setUpdating(null);
+    }
+  };
+
+  const handlePhotoUpload = async (taskId: string, type: 'pickup' | 'delivery') => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.capture = 'environment'; // Use camera on mobile
+
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+
+      setUploadingPhoto(taskId);
+      try {
+        const formData = new FormData();
+        formData.append('photo', file);
+        formData.append('type', type);
+
+        const response = await fetch(`/api/courier/tasks/${taskId}/upload-photo`, {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (response.ok) {
+          alert('Foto berhasil diupload');
+          fetchTasks();
+        } else {
+          const data = await response.json();
+          alert(data.error || 'Gagal upload foto');
+        }
+      } catch (error) {
+        console.error('Upload photo error:', error);
+        alert('Terjadi kesalahan');
+      } finally {
+        setUploadingPhoto(null);
+      }
+    };
+
+    input.click();
   };
 
   if (loading) {
@@ -114,21 +177,41 @@ export default function CourierPage() {
               <div className="space-y-3">
                 {pickupTasks.map((task) => (
                   <Card key={task.id} className="p-4">
-                    <div className="flex items-start justify-between">
+                    <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
                         <div className="font-bold text-[var(--text-primary)]">{task.transactionNumber}</div>
                         <div className="text-sm text-[var(--text-secondary)] mt-1">{task.customerName}</div>
                         <div className="text-sm text-[var(--text-secondary)]">{task.customerPhone}</div>
-                        {task.address && (
+                        {task.notes && (
                           <div className="text-sm text-[var(--text-secondary)] mt-2 flex items-start gap-2">
                             <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                            <span>{task.address}</span>
+                            <span>{task.notes}</span>
                           </div>
                         )}
                       </div>
                       <div className="px-3 py-1 bg-blue-100 text-blue-700 text-xs font-medium rounded-full">
                         Pickup
                       </div>
+                    </div>
+                    <div className="flex gap-2 mt-3 pt-3 border-t border-[var(--border-light)]">
+                      <Button
+                        size="small"
+                        variant="secondary"
+                        onClick={() => handlePhotoUpload(task.id, 'pickup')}
+                        disabled={uploadingPhoto === task.id}
+                        className="flex-1"
+                      >
+                        {uploadingPhoto === task.id ? 'Mengupload...' : 'Upload Foto Pickup'}
+                      </Button>
+                      <Button
+                        size="small"
+                        variant="secondary"
+                        onClick={() => updateDeliveryStatus(task.id, 'DI_PICKUP')}
+                        disabled={updating === task.id}
+                        className="flex-1"
+                      >
+                        {updating === task.id ? 'Memproses...' : 'Sudah Diambil'}
+                      </Button>
                     </div>
                   </Card>
                 ))}
@@ -142,21 +225,50 @@ export default function CourierPage() {
               <div className="space-y-3">
                 {deliveryTasks.map((task) => (
                   <Card key={task.id} className="p-4">
-                    <div className="flex items-start justify-between">
+                    <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
                         <div className="font-bold text-[var(--text-primary)]">{task.transactionNumber}</div>
                         <div className="text-sm text-[var(--text-secondary)] mt-1">{task.customerName}</div>
                         <div className="text-sm text-[var(--text-secondary)]">{task.customerPhone}</div>
-                        {task.address && (
+                        {task.notes && (
                           <div className="text-sm text-[var(--text-secondary)] mt-2 flex items-start gap-2">
                             <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                            <span>{task.address}</span>
+                            <span>{task.notes}</span>
                           </div>
                         )}
                       </div>
                       <div className="px-3 py-1 bg-emerald-100 text-emerald-700 text-xs font-medium rounded-full">
                         Delivery
                       </div>
+                    </div>
+                    <div className="flex gap-2 mt-3 pt-3 border-t border-[var(--border-light)]">
+                      <Button
+                        size="small"
+                        variant="secondary"
+                        onClick={() => handlePhotoUpload(task.id, 'delivery')}
+                        disabled={uploadingPhoto === task.id}
+                        className="flex-1"
+                      >
+                        {uploadingPhoto === task.id ? 'Mengupload...' : 'Upload Foto Kirim'}
+                      </Button>
+                      <Button
+                        size="small"
+                        variant="secondary"
+                        onClick={() => updateDeliveryStatus(task.id, 'DIKIRIM')}
+                        disabled={updating === task.id}
+                        className="flex-1"
+                      >
+                        {updating === task.id ? 'Memproses...' : 'Dalam Perjalanan'}
+                      </Button>
+                      <Button
+                        size="small"
+                        variant="primary"
+                        onClick={() => updateDeliveryStatus(task.id, 'TERKIRIM')}
+                        disabled={updating === task.id}
+                        className="flex-1"
+                      >
+                        {updating === task.id ? 'Memproses...' : 'Sudah Terkirim'}
+                      </Button>
                     </div>
                   </Card>
                 ))}
