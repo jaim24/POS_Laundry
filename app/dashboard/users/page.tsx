@@ -25,6 +25,13 @@ interface Branch {
   name: string;
 }
 
+interface UserPayload {
+  username: string;
+  role: string;
+  branchId: string | null;
+  password?: string;
+}
+
 export default function UsersPage() {
   const { user } = useAuth();
   const router = useRouter();
@@ -40,15 +47,6 @@ export default function UsersPage() {
     role: 'KASIR',
     branchId: '',
   });
-
-  useEffect(() => {
-    if (user?.role !== 'OWNER') {
-      router.push('/dashboard');
-      return;
-    }
-    fetchUsers();
-    fetchBranches();
-  }, [user]);
 
   const fetchUsers = async () => {
     try {
@@ -76,13 +74,24 @@ export default function UsersPage() {
     }
   };
 
+  useEffect(() => {
+    if (user?.role !== 'OWNER') {
+      router.push('/dashboard');
+      return;
+    }
+    queueMicrotask(() => {
+      void fetchUsers();
+      void fetchBranches();
+    });
+  }, [user, router]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       const url = editingUser ? `/api/users/${editingUser.id}` : '/api/users';
       const method = editingUser ? 'PUT' : 'POST';
 
-      const payload: any = {
+      const payload: UserPayload = {
         username: formData.username,
         role: formData.role,
         branchId: formData.branchId || null,
@@ -161,7 +170,7 @@ export default function UsersPage() {
   };
 
   const getRoleBadge = (role: string) => {
-    const colors: any = {
+    const colors: Record<string, string> = {
       OWNER: 'bg-purple-100 text-purple-700',
       MANAGER: 'bg-blue-100 text-blue-700',
       KEPALA_SHIFT: 'bg-indigo-100 text-indigo-700',
@@ -172,7 +181,7 @@ export default function UsersPage() {
   };
 
   const getRoleLabel = (role: string) => {
-    const labels: any = {
+    const labels: Record<string, string> = {
       OWNER: 'Owner',
       MANAGER: 'Manager',
       KEPALA_SHIFT: 'Kepala Shift',
@@ -295,7 +304,8 @@ export default function UsersPage() {
       )}
 
       <Card className="p-6">
-        <div className="overflow-x-auto">
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full">
             <thead className="bg-[var(--background)]">
               <tr>
@@ -364,6 +374,66 @@ export default function UsersPage() {
               ))}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Cards */}
+        <div className="md:hidden space-y-3">
+          {users.map((u) => (
+            <Card key={u.id} className="p-4">
+              <div className="flex justify-between items-start mb-3">
+                <div>
+                  <div className="font-bold text-[var(--text-primary)] mb-1">{u.username}</div>
+                  <div className="text-xs text-[var(--text-secondary)] mb-2">
+                    {new Date(u.createdAt).toLocaleDateString('id-ID')}
+                  </div>
+                  <div className="flex gap-2 mb-2">
+                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${getRoleBadge(u.role)}`}>
+                      {getRoleLabel(u.role)}
+                    </span>
+                    {u.isActive ? (
+                      <span className="px-2 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full inline-flex items-center gap-1">
+                        <UserCheck className="w-3 h-3" />
+                        Aktif
+                      </span>
+                    ) : (
+                      <span className="px-2 py-1 bg-red-100 text-red-700 text-xs font-medium rounded-full inline-flex items-center gap-1">
+                        <UserX className="w-3 h-3" />
+                        Nonaktif
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-sm text-[var(--text-secondary)]">
+                    Cabang: {u.branch?.name || '-'}
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="secondary" size="small" onClick={() => handleEdit(u)} className="flex-1">
+                  <Edit className="w-4 h-4 mr-1" />
+                  Edit
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="small"
+                  onClick={() => handleToggleActive(u.id, u.isActive)}
+                  className="flex-1"
+                >
+                  {u.isActive ? <UserX className="w-4 h-4 mr-1" /> : <UserCheck className="w-4 h-4 mr-1" />}
+                  {u.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                </Button>
+                {u.id !== user?.id && (
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    onClick={() => handleDelete(u.id)}
+                    className="text-red-600 hover:bg-red-50"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                )}
+              </div>
+            </Card>
+          ))}
         </div>
       </Card>
     </div>

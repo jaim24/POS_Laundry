@@ -39,7 +39,7 @@ export default function CourierPage() {
   }, []);
 
   useEffect(() => {
-    fetchTasks();
+    queueMicrotask(() => void fetchTasks());
   }, [fetchTasks]);
   const updateDeliveryStatus = async (taskId: string, newStatus: string) => {
     setUpdating(taskId);

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyToken } from '@/lib/auth';
 import { createAuditLog, getClientInfo } from '@/lib/audit';
+import type { OrderStatus, Prisma } from '@prisma/client';
 
 export async function GET(
   request: NextRequest,
@@ -79,7 +80,7 @@ export async function PUT(
     }
 
     // Validate status transition
-    const validTransitions: any = {
+    const validTransitions: Record<OrderStatus, OrderStatus[]> = {
       DITERIMA: ['DIPROSES'],
       DIPROSES: ['SELESAI'],
       SELESAI: ['DIAMBIL'],
@@ -87,8 +88,9 @@ export async function PUT(
     };
 
     if (status && status !== transaction.status) {
-      const allowed = validTransitions[transaction.status as string];
-      if (!allowed.includes(status)) {
+      const nextStatus = status as OrderStatus;
+      const allowed = validTransitions[transaction.status];
+      if (!allowed.includes(nextStatus)) {
         return NextResponse.json(
           { error: 'Status pesanan tidak dapat dikembalikan ke status sebelumnya' },
           { status: 400 }
@@ -100,13 +102,13 @@ export async function PUT(
         data: {
           transactionId: id,
           oldStatus: transaction.status,
-          newStatus: status,
+          newStatus: nextStatus,
           changedById: payload.userId,
         },
       });
     }
 
-    const updateData: any = {};
+    const updateData: Prisma.TransactionUpdateInput = {};
     if (status) updateData.status = status;
     if (paymentStatus) updateData.paymentStatus = paymentStatus;
     if (paymentMethod) updateData.paymentMethod = paymentMethod;

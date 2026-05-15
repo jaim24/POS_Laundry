@@ -28,13 +28,15 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (user) {
-      setProfileData({
-        displayName: user.displayName || user.username,
-        username: user.username,
+      queueMicrotask(() => {
+        setProfileData({
+          displayName: user.displayName || user.username,
+          username: user.username,
+        });
+        if (user.photoUrl) {
+          setPhotoPreview(user.photoUrl);
+        }
       });
-      if (user.photoUrl) {
-        setPhotoPreview(user.photoUrl);
-      }
     }
   }, [user]);
 
@@ -194,15 +196,15 @@ export default function ProfilePage() {
 
           <div className="flex flex-col items-center">
             <div className="relative mb-4">
-              <div className="w-32 h-32 rounded-full bg-[var(--primary)] text-white flex items-center justify-center text-4xl font-bold overflow-hidden">
+              <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-[var(--primary)] text-white flex items-center justify-center text-3xl sm:text-4xl font-bold overflow-hidden">
                 {photoPreview ? (
                   <img src={photoPreview} alt="Profile" className="w-full h-full object-cover" />
                 ) : (
                   user?.displayName?.charAt(0).toUpperCase() || user?.username?.charAt(0).toUpperCase()
                 )}
               </div>
-              <label className="absolute bottom-0 right-0 w-10 h-10 bg-[var(--primary)] rounded-full flex items-center justify-center cursor-pointer hover:bg-[var(--primary-hover)] transition-colors">
-                <Camera className="w-5 h-5 text-white" />
+              <label className="absolute bottom-0 right-0 w-8 h-8 sm:w-10 sm:h-10 bg-[var(--primary)] rounded-full flex items-center justify-center cursor-pointer hover:bg-[var(--primary-hover)] transition-colors">
+                <Camera className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                 <input
                   type="file"
                   accept="image/*"
@@ -251,7 +253,7 @@ export default function ProfilePage() {
             />
 
             <div className="pt-2">
-              <Button type="submit" disabled={loading}>
+              <Button type="submit" disabled={loading} className="w-full sm:w-auto">
                 {loading ? 'Menyimpan...' : 'Simpan Perubahan'}
               </Button>
             </div>
@@ -270,7 +272,7 @@ export default function ProfilePage() {
           </h2>
         </div>
 
-        <form onSubmit={handlePasswordUpdate} className="space-y-4 max-w-md">
+        <form onSubmit={handlePasswordUpdate} className="space-y-4 max-w-full lg:max-w-md">
           <Input
             label="Password Saat Ini"
             type="password"
@@ -299,7 +301,7 @@ export default function ProfilePage() {
           />
 
           <div className="pt-2">
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" disabled={loading} className="w-full sm:w-auto">
               {loading ? 'Mengubah...' : 'Ubah Password'}
             </Button>
           </div>

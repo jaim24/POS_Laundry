@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyPassword, generateToken } from '@/lib/auth';
+import type { Prisma } from '@prisma/client';
 
 export async function POST(request: NextRequest) {
   try {
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
 
     if (!isPasswordValid) {
       const failedAttempts = user.failedLoginAttempts + 1;
-      const updates: any = { failedLoginAttempts: failedAttempts };
+      const updates: Prisma.UserUpdateInput = { failedLoginAttempts: failedAttempts };
 
       if (failedAttempts >= 5) {
         updates.lockedUntil = new Date(Date.now() + 15 * 60 * 1000);

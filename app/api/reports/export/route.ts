@@ -1,6 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
+
+type ReportTransaction = Prisma.TransactionGetPayload<{
+  include: {
+    customer: true;
+    kasir: true;
+    items: {
+      include: {
+        service: true;
+      };
+    };
+  };
+}>;
 
 export async function GET(request: NextRequest) {
   try {
@@ -35,7 +48,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const where: any = {};
+    const where: Prisma.TransactionWhereInput = {};
 
     if (startDate && endDate) {
       const start = new Date(startDate);
@@ -101,7 +114,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-function generateCSV(transactions: any[], startDate: string, endDate: string): string {
+function generateCSV(transactions: ReportTransaction[], startDate: string, endDate: string): string {
   const header = 'No Transaksi,Tanggal,Pelanggan,Kasir,Total,Status Pembayaran,Metode Pembayaran\n';
 
   const rows = transactions.map((t) => {
@@ -124,7 +137,7 @@ function generateCSV(transactions: any[], startDate: string, endDate: string): s
   return header + rows + summary + totalTransactions + totalRevenue + totalPaid;
 }
 
-function generateTextReport(transactions: any[], startDate: string, endDate: string): string {
+function generateTextReport(transactions: ReportTransaction[], startDate: string, endDate: string): string {
   let report = `LAPORAN TRANSAKSI\n`;
   report += `Periode: ${startDate} - ${endDate}\n`;
   report += `Tanggal Cetak: ${new Date().toLocaleString('id-ID')}\n`;

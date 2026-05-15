@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken, hashPassword } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { createAuditLog, getClientInfo } from '@/lib/audit';
+import type { Prisma } from '@prisma/client';
 
 export async function GET(
   request: NextRequest,
@@ -89,7 +90,7 @@ export async function PUT(
       select: { username: true, role: true, branchId: true, isActive: true },
     });
 
-    const updateData: any = {};
+    const updateData: Prisma.UserUncheckedUpdateInput = {};
 
     if (username !== undefined) {
       // Check if username is already taken by another user

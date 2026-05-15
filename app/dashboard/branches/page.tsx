@@ -52,7 +52,7 @@ export default function BranchesPage() {
       router.push('/dashboard');
       return;
     }
-    fetchBranches();
+    queueMicrotask(() => void fetchBranches());
   }, [user, router, fetchBranches]);
 
   const handleSubmit = async (e: React.FormEvent) => {

@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { generateTransactionNumber, verifyToken } from '@/lib/auth';
+import type { OrderStatus, PaymentMethod, PaymentStatus, Prisma } from '@prisma/client';
+
+interface TransactionItemInput {
+  serviceId: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,20 +17,20 @@ export async function GET(request: NextRequest) {
     const paymentStatus = searchParams.get('paymentStatus');
     const search = searchParams.get('search');
 
-    const where: any = {};
+    const where: Prisma.TransactionWhereInput = {};
 
     if (status) {
-      where.status = status;
+      where.status = status as OrderStatus;
     }
 
     if (paymentStatus) {
-      where.paymentStatus = paymentStatus;
+      where.paymentStatus = paymentStatus as PaymentStatus;
     }
 
     if (search) {
       where.OR = [
-        { transactionNumber: { contains: search, mode: 'insensitive' } },
-        { customer: { name: { contains: search, mode: 'insensitive' } } },
+        { transactionNumber: { contains: search } },
+        { customer: { name: { contains: search } } },
       ];
     }
 
@@ -71,7 +79,13 @@ export async function POST(request: NextRequest) {
     }
 
     const data = await request.json();
-    const { customerId, items, paymentMethod, amountPaid, notes } = data;
+    const { customerId, items, paymentMethod, amountPaid, notes } = data as {
+      customerId: string;
+      items: TransactionItemInput[];
+      paymentMethod?: PaymentMethod;
+      amountPaid?: number;
+      notes?: string;
+    };
 
     if (!items || items.length === 0) {
       return NextResponse.json(
@@ -81,7 +95,7 @@ export async function POST(request: NextRequest) {
     }
 
     const totalAmount = items.reduce(
-      (sum: number, item: any) => sum + item.subtotal,
+      (sum, item) => sum + item.subtotal,
       0
     );
 
@@ -118,7 +132,7 @@ export async function POST(request: NextRequest) {
         change: amountPaid ? amountPaid - totalAmount : null,
         notes,
         items: {
-          create: items.map((item: any) => ({
+          create: items.map((item) => ({
             serviceId: item.serviceId,
             quantity: item.quantity,
             unitPrice: item.unitPrice,

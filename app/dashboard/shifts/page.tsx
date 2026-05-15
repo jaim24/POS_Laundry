@@ -34,14 +34,6 @@ export default function ShiftPage() {
   const [startBalance, setStartBalance] = useState('');
   const [endBalance, setEndBalance] = useState('');
 
-  useEffect(() => {
-    if (user?.role !== 'KEPALA_SHIFT' && user?.role !== 'MANAGER' && user?.role !== 'OWNER') {
-      router.push('/dashboard');
-      return;
-    }
-    fetchShifts();
-  }, [user]);
-
   const fetchShifts = async () => {
     try {
       const response = await fetch('/api/shifts');
@@ -56,6 +48,18 @@ export default function ShiftPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (user?.role !== 'KEPALA_SHIFT' && user?.role !== 'MANAGER' && user?.role !== 'OWNER') {
+      router.push('/dashboard');
+      return;
+    }
+    queueMicrotask(() => void fetchShifts());
+  }, [user, router]);
+
+  const currentShiftDurationHours = currentShift
+    ? Math.floor((new Date().getTime() - new Date(currentShift.openedAt).getTime()) / (1000 * 60 * 60))
+    : 0;
 
   const handleOpenShift = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,15 +124,15 @@ export default function ShiftPage() {
       {/* Current Shift Status */}
       {currentShift ? (
         <Card className="p-6 bg-gradient-to-br from-indigo-50 to-white border-indigo-200">
-          <div className="flex justify-between items-start mb-4">
-            <div>
+          <div className="flex flex-col sm:flex-row justify-between items-start gap-4 mb-4">
+            <div className="flex-1">
               <div className="flex items-center gap-2 mb-2">
                 <span className="px-3 py-1 bg-green-100 text-green-700 text-sm font-medium rounded-full flex items-center gap-1">
                   <CheckCircle className="w-4 h-4" />
                   Shift Aktif
                 </span>
               </div>
-              <h2 className="text-xl font-bold text-[var(--text-primary)]">
+              <h2 className="text-lg sm:text-xl font-bold text-[var(--text-primary)]">
                 Shift dibuka oleh {currentShift.openedBy.username}
               </h2>
               <p className="text-sm text-[var(--text-secondary)] mt-1">
@@ -138,19 +142,19 @@ export default function ShiftPage() {
                 })}
               </p>
             </div>
-            <Button variant="primary" onClick={() => setShowCloseForm(true)}>
+            <Button variant="primary" onClick={() => setShowCloseForm(true)} className="w-full sm:w-auto">
               <XCircle className="w-4 h-4 mr-2" />
               Tutup Shift
             </Button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
             <div className="bg-white p-4 rounded-lg border border-[var(--border-light)]">
               <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)] mb-1">
                 <DollarSign className="w-4 h-4" />
                 Saldo Awal
               </div>
-              <div className="text-2xl font-bold text-[var(--text-primary)]">
+              <div className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
                 Rp {currentShift.startBalance.toLocaleString('id-ID')}
               </div>
             </div>
@@ -159,8 +163,8 @@ export default function ShiftPage() {
                 <Clock className="w-4 h-4" />
                 Durasi
               </div>
-              <div className="text-2xl font-bold text-[var(--text-primary)]">
-                {Math.floor((Date.now() - new Date(currentShift.openedAt).getTime()) / (1000 * 60 * 60))} jam
+              <div className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
+                {currentShiftDurationHours} jam
               </div>
             </div>
             <div className="bg-white p-4 rounded-lg border border-[var(--border-light)]">
@@ -168,7 +172,7 @@ export default function ShiftPage() {
                 <DollarSign className="w-4 h-4" />
                 Transaksi Hari Ini
               </div>
-              <div className="text-2xl font-bold text-[var(--text-primary)]">
+              <div className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
                 0
               </div>
             </div>
@@ -201,9 +205,9 @@ export default function ShiftPage() {
               placeholder="0"
               required
             />
-            <div className="flex gap-3">
-              <Button type="submit">Buka Shift</Button>
-              <Button type="button" variant="ghost" onClick={() => setShowOpenForm(false)}>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Button type="submit" className="flex-1 sm:flex-none">Buka Shift</Button>
+              <Button type="button" variant="ghost" onClick={() => setShowOpenForm(false)} className="flex-1 sm:flex-none">
                 Batal
               </Button>
             </div>
@@ -230,9 +234,9 @@ export default function ShiftPage() {
               placeholder="0"
               required
             />
-            <div className="flex gap-3">
-              <Button type="submit">Tutup Shift</Button>
-              <Button type="button" variant="ghost" onClick={() => setShowCloseForm(false)}>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Button type="submit" className="flex-1 sm:flex-none">Tutup Shift</Button>
+              <Button type="button" variant="ghost" onClick={() => setShowCloseForm(false)} className="flex-1 sm:flex-none">
                 Batal
               </Button>
             </div>

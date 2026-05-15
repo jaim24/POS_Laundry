@@ -30,10 +30,6 @@ export default function ServicesPage() {
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchServices();
-  }, []);
-
   const fetchServices = async () => {
     try {
       const response = await fetch('/api/services');
@@ -45,6 +41,10 @@ export default function ServicesPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    queueMicrotask(() => void fetchServices());
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -221,62 +221,113 @@ export default function ServicesPage() {
             <p className="text-[var(--text-secondary)]">Belum ada layanan</p>
           </div>
         ) : (
-          <div className="border border-[var(--border)] rounded-lg overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-[var(--background)]">
-                <tr>
-                  <th className="text-left p-3 text-sm font-medium text-[var(--text-secondary)]">Nama Layanan</th>
-                  <th className="text-left p-3 text-sm font-medium text-[var(--text-secondary)]">Satuan</th>
-                  <th className="text-right p-3 text-sm font-medium text-[var(--text-secondary)]">Harga</th>
-                  <th className="text-center p-3 text-sm font-medium text-[var(--text-secondary)]">Status</th>
-                  <th className="text-left p-3 text-sm font-medium text-[var(--text-secondary)]">Dibuat</th>
-                  <th className="text-center p-3 text-sm font-medium text-[var(--text-secondary)]">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {services.map((service) => (
-                  <tr key={service.id} className="border-t border-[var(--border)]">
-                    <td className="p-3 text-sm font-medium">{service.name}</td>
-                    <td className="p-3 text-sm">{service.unit}</td>
-                    <td className="p-3 text-sm text-right font-medium">
-                      Rp {service.price.toLocaleString('id-ID')}
-                    </td>
-                    <td className="p-3 text-center">
-                      <Badge variant={service.isActive ? 'success' : 'default'}>
-                        {service.isActive ? 'Aktif' : 'Nonaktif'}
-                      </Badge>
-                    </td>
-                    <td className="p-3 text-sm text-[var(--text-secondary)]">
-                      {new Date(service.createdAt).toLocaleDateString('id-ID')}
-                    </td>
-                    <td className="p-3 text-center">
-                      <div className="flex gap-2 justify-center">
-                        <Button
-                          size="small"
-                          variant="secondary"
-                          onClick={() => handleEdit(service)}
-                          className="flex items-center gap-1"
-                        >
-                          <Pencil className="w-4 h-4" />
-                          Edit
-                        </Button>
-                        <Button
-                          size="small"
-                          variant="secondary"
-                          onClick={() => handleDelete(service.id)}
-                          disabled={deleting === service.id}
-                          className="flex items-center gap-1 text-red-600 hover:bg-red-50"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                          {deleting === service.id ? 'Hapus...' : 'Hapus'}
-                        </Button>
-                      </div>
-                    </td>
+          <>
+            {/* Desktop Table */}
+            <div className="hidden md:block border border-[var(--border)] rounded-lg overflow-hidden">
+              <table className="w-full">
+                <thead className="bg-[var(--background)]">
+                  <tr>
+                    <th className="text-left p-3 text-sm font-medium text-[var(--text-secondary)]">Nama Layanan</th>
+                    <th className="text-left p-3 text-sm font-medium text-[var(--text-secondary)]">Satuan</th>
+                    <th className="text-right p-3 text-sm font-medium text-[var(--text-secondary)]">Harga</th>
+                    <th className="text-center p-3 text-sm font-medium text-[var(--text-secondary)]">Status</th>
+                    <th className="text-left p-3 text-sm font-medium text-[var(--text-secondary)]">Dibuat</th>
+                    <th className="text-center p-3 text-sm font-medium text-[var(--text-secondary)]">Aksi</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {services.map((service) => (
+                    <tr key={service.id} className="border-t border-[var(--border)]">
+                      <td className="p-3 text-sm font-medium text-[var(--text-primary)]">{service.name}</td>
+                      <td className="p-3 text-sm text-[var(--text-primary)]">{service.unit}</td>
+                      <td className="p-3 text-sm text-right font-medium text-[var(--text-primary)]">
+                        Rp {service.price.toLocaleString('id-ID')}
+                      </td>
+                      <td className="p-3 text-center">
+                        <Badge variant={service.isActive ? 'success' : 'default'}>
+                          {service.isActive ? 'Aktif' : 'Nonaktif'}
+                        </Badge>
+                      </td>
+                      <td className="p-3 text-sm text-[var(--text-secondary)]">
+                        {new Date(service.createdAt).toLocaleDateString('id-ID')}
+                      </td>
+                      <td className="p-3 text-center">
+                        <div className="flex gap-2 justify-center">
+                          <Button
+                            size="small"
+                            variant="secondary"
+                            onClick={() => handleEdit(service)}
+                            className="flex items-center gap-1"
+                          >
+                            <Pencil className="w-4 h-4" />
+                            Edit
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="secondary"
+                            onClick={() => handleDelete(service.id)}
+                            disabled={deleting === service.id}
+                            className="flex items-center gap-1 text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            {deleting === service.id ? 'Hapus...' : 'Hapus'}
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Cards */}
+            <div className="md:hidden space-y-3">
+              {services.map((service) => (
+                <Card key={service.id} className="p-4">
+                  <div className="flex justify-between items-start mb-3">
+                    <div className="flex-1">
+                      <div className="font-bold text-[var(--text-primary)] mb-1">{service.name}</div>
+                      <div className="text-sm text-[var(--text-secondary)] mb-2">
+                        Satuan: {service.unit}
+                      </div>
+                      <div className="font-bold text-lg text-[var(--text-primary)] mb-2">
+                        Rp {service.price.toLocaleString('id-ID')}
+                      </div>
+                      <div className="flex gap-2 items-center">
+                        <Badge variant={service.isActive ? 'success' : 'default'}>
+                          {service.isActive ? 'Aktif' : 'Nonaktif'}
+                        </Badge>
+                        <span className="text-xs text-[var(--text-secondary)]">
+                          {new Date(service.createdAt).toLocaleDateString('id-ID')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      size="small"
+                      variant="secondary"
+                      onClick={() => handleEdit(service)}
+                      className="flex-1 flex items-center justify-center gap-1"
+                    >
+                      <Pencil className="w-4 h-4" />
+                      Edit
+                    </Button>
+                    <Button
+                      size="small"
+                      variant="secondary"
+                      onClick={() => handleDelete(service.id)}
+                      disabled={deleting === service.id}
+                      className="flex-1 flex items-center justify-center gap-1 text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      {deleting === service.id ? 'Hapus...' : 'Hapus'}
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </>
         )}
       </Card>
     </div>

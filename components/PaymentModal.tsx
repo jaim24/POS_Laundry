@@ -156,11 +156,11 @@ export function PaymentModal({ transactionId, totalAmount, onSuccess, onClose }:
             </div>
           )}
 
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-3">
             <Button type="submit" variant="primary" className="flex-1" disabled={loading}>
               {loading ? 'Memproses...' : 'Konfirmasi Pembayaran'}
             </Button>
-            <Button type="button" variant="secondary" onClick={onClose} disabled={loading}>
+            <Button type="button" variant="secondary" onClick={onClose} disabled={loading} className="flex-1 sm:flex-none">
               Batal
             </Button>
           </div>

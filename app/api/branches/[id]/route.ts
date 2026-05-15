@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 
 export async function GET(
   request: NextRequest,
@@ -83,7 +84,7 @@ export async function PUT(
     const data = await request.json();
     const { name, address, phone, isActive } = data;
 
-    const updateData: any = {};
+    const updateData: Prisma.BranchUpdateInput = {};
     if (name !== undefined) updateData.name = name;
     if (address !== undefined) updateData.address = address;
     if (phone !== undefined) updateData.phone = phone;

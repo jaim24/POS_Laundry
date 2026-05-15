@@ -22,10 +22,6 @@ export function AssignKurirModal({ transactionId, currentKurirId, onClose, onSuc
   const [deliveryStatus, setDeliveryStatus] = useState('MENUNGGU_PICKUP');
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    fetchKurir();
-  }, []);
-
   const fetchKurir = async () => {
     try {
       const response = await fetch('/api/users/kurir');
@@ -37,6 +33,10 @@ export function AssignKurirModal({ transactionId, currentKurirId, onClose, onSuc
       console.error('Fetch kurir error:', error);
     }
   };
+
+  useEffect(() => {
+    queueMicrotask(() => void fetchKurir());
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +67,7 @@ export function AssignKurirModal({ transactionId, currentKurirId, onClose, onSuc
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+      <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full p-6">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-bold text-[var(--text-primary)]">Assign Kurir</h2>
           <button onClick={onClose} className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
@@ -83,7 +83,7 @@ export function AssignKurirModal({ transactionId, currentKurirId, onClose, onSuc
             <select
               value={selectedKurirId}
               onChange={(e) => setSelectedKurirId(e.target.value)}
-              className="w-full px-4 py-2 border border-[var(--border-light)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+              className="w-full px-4 py-2 border border-[var(--border-light)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)] bg-[var(--background)] text-[var(--text-primary)]"
               required
             >
               <option value="">-- Pilih Kurir --</option>
@@ -102,7 +102,7 @@ export function AssignKurirModal({ transactionId, currentKurirId, onClose, onSuc
             <select
               value={deliveryStatus}
               onChange={(e) => setDeliveryStatus(e.target.value)}
-              className="w-full px-4 py-2 border border-[var(--border-light)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+              className="w-full px-4 py-2 border border-[var(--border-light)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary)] bg-[var(--background)] text-[var(--text-primary)]"
               required
             >
               <option value="MENUNGGU_PICKUP">Menunggu Pickup</option>
@@ -112,11 +112,11 @@ export function AssignKurirModal({ transactionId, currentKurirId, onClose, onSuc
             </select>
           </div>
 
-          <div className="flex gap-3 pt-4">
+          <div className="flex flex-col sm:flex-row gap-3 pt-4">
             <Button type="submit" disabled={loading || !selectedKurirId} className="flex-1">
               {loading ? 'Menyimpan...' : 'Assign Kurir'}
             </Button>
-            <Button type="button" variant="ghost" onClick={onClose} disabled={loading}>
+            <Button type="button" variant="ghost" onClick={onClose} disabled={loading} className="flex-1 sm:flex-none">
               Batal
             </Button>
           </div>

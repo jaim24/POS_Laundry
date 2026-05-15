@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { createAuditLog, getClientInfo } from '@/lib/audit';
+import type { ApprovalRequest, ApprovalType, Role, Transaction } from '@prisma/client';
 
 export async function POST(
   request: NextRequest,
@@ -123,13 +124,13 @@ export async function POST(
   }
 }
 
-function checkApprovalPermission(role: string, type: string, transaction: any): boolean {
+function checkApprovalPermission(role: Role, type: ApprovalType, transaction: Transaction): boolean {
   // OWNER can approve everything
   if (role === 'OWNER') return true;
 
   // MANAGER can approve everything except very high discounts (>30%)
   if (role === 'MANAGER') {
-    if (type === 'DISCOUNT_HIGH' && transaction.discountPercentage > 30) {
+    if (type === 'DISCOUNT_HIGH' && (transaction.discountPercentage ?? 0) > 30) {
       return false;
     }
     return true;
@@ -140,7 +141,7 @@ function checkApprovalPermission(role: string, type: string, transaction: any): 
     if (type === 'VOID' && transaction.totalAmount <= 100000) {
       return true;
     }
-    if (type === 'DISCOUNT_HIGH' && transaction.discountPercentage <= 20) {
+    if (type === 'DISCOUNT_HIGH' && (transaction.discountPercentage ?? 0) <= 20) {
       return true;
     }
     return false;
@@ -149,7 +150,7 @@ function checkApprovalPermission(role: string, type: string, transaction: any): 
   return false;
 }
 
-async function executeApprovedAction(approvalRequest: any) {
+async function executeApprovedAction(approvalRequest: ApprovalRequest) {
   const { type, transactionId } = approvalRequest;
 
   switch (type) {

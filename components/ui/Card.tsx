@@ -1,12 +1,11 @@
 import React from 'react';
 
-interface CardProps {
+interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
-  className?: string;
   hover?: boolean;
 }
 
-export function Card({ children, className = '', hover = false }: CardProps) {
+export function Card({ children, className = '', hover = false, ...props }: CardProps) {
   return (
     <div
       className={`
@@ -15,6 +14,7 @@ export function Card({ children, className = '', hover = false }: CardProps) {
         ${hover ? 'transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:border-[var(--border)] cursor-pointer' : ''}
         ${className}
       `}
+      {...props}
     >
       {children}
     </div>

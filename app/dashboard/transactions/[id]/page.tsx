@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { PaymentModal } from '@/components/PaymentModal';
 import { AssignKurirModal } from '@/components/AssignKurirModal';
+import type { BadgeProps } from '@/components/ui/Badge';
 
 interface Transaction {
   id: string;
@@ -51,10 +52,6 @@ export default function TransactionDetailPage({ params }: { params: Promise<{ id
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showAssignKurirModal, setShowAssignKurirModal] = useState(false);
 
-  useEffect(() => {
-    fetchTransaction();
-  }, [unwrappedParams.id]);
-
   const fetchTransaction = async () => {
     try {
       const response = await fetch(`/api/transactions/${unwrappedParams.id}`);
@@ -66,6 +63,10 @@ export default function TransactionDetailPage({ params }: { params: Promise<{ id
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    queueMicrotask(() => void fetchTransaction());
+  }, [unwrappedParams.id]);
 
   const updateStatus = async (newStatus: string) => {
     if (!transaction || !user) return;
@@ -92,7 +93,7 @@ export default function TransactionDetailPage({ params }: { params: Promise<{ id
   };
 
   const getStatusBadge = (status: string) => {
-    const variants: any = {
+    const variants: Record<string, BadgeProps['variant']> = {
       DITERIMA: 'default',
       DIPROSES: 'warning',
       SELESAI: 'success',
@@ -102,7 +103,7 @@ export default function TransactionDetailPage({ params }: { params: Promise<{ id
   };
 
   const getNextStatus = (currentStatus: string) => {
-    const transitions: any = {
+    const transitions: Record<string, string> = {
       DITERIMA: 'DIPROSES',
       DIPROSES: 'SELESAI',
       SELESAI: 'DIAMBIL',
@@ -172,7 +173,8 @@ export default function TransactionDetailPage({ params }: { params: Promise<{ id
             <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4" style={{ fontFamily: 'var(--font-display)' }}>
               Item Layanan
             </h2>
-            <div className="border border-[var(--border)] rounded-lg overflow-hidden">
+            {/* Desktop Table */}
+            <div className="hidden md:block border border-[var(--border)] rounded-lg overflow-hidden">
               <table className="w-full">
                 <thead className="bg-[var(--background)]">
                   <tr>
@@ -199,6 +201,28 @@ export default function TransactionDetailPage({ params }: { params: Promise<{ id
                   </tr>
                 </tbody>
               </table>
+            </div>
+
+            {/* Mobile List */}
+            <div className="md:hidden space-y-3">
+              {transaction.items.map((item) => (
+                <div key={item.id} className="flex justify-between items-center p-3 bg-[var(--background)] rounded-lg border border-[var(--border)]">
+                  <div className="flex-1">
+                    <div className="text-sm font-medium text-[var(--text-primary)]">{item.service.name}</div>
+                    <div className="text-xs text-[var(--text-secondary)]">{item.quantity} {item.service.unit}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm font-medium text-[var(--text-primary)]">Rp {item.subtotal.toLocaleString('id-ID')}</div>
+                    <div className="text-xs text-[var(--text-secondary)]">Rp {item.unitPrice.toLocaleString('id-ID')}/unit</div>
+                  </div>
+                </div>
+              ))}
+              <div className="flex justify-between items-center p-3 bg-[var(--background)] rounded-lg border-2 border-[var(--border)]">
+                <div className="font-bold text-[var(--text-primary)]">Total</div>
+                <div className="font-bold text-[var(--primary)]">
+                  Rp {transaction.totalAmount.toLocaleString('id-ID')}
+                </div>
+              </div>
             </div>
           </Card>
         </div>

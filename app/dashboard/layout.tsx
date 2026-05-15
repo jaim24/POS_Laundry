@@ -37,7 +37,7 @@ export default function DashboardLayout({
   return (
     <div className="min-h-screen bg-[var(--background)] flex">
       <Navigation />
-      <main className="flex-1 p-4 md:p-6 lg:p-8 h-screen overflow-y-auto">
+      <main className="flex-1 p-4 md:p-6 lg:p-8 h-screen overflow-y-auto pt-20 md:pt-6">
         <div className="max-w-7xl mx-auto">
           {children}
         </div>

@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { existsSync } from 'fs';
+import type { Prisma } from '@prisma/client';
 
 export async function POST(
   request: NextRequest,
@@ -81,7 +82,7 @@ export async function POST(
 
     // Update transaction with photo path
     const photoPath = `/uploads/delivery-photos/${filename}`;
-    const updateData: any = {};
+    const updateData: Prisma.TransactionUpdateInput = {};
     if (type === 'pickup') {
       updateData.pickupPhoto = photoPath;
     } else {

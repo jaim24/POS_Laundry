@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import type { BadgeProps } from '@/components/ui/Badge';
 
 interface Transaction {
   id: string;
@@ -26,10 +27,6 @@ export default function TransactionsPage() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchTransactions();
-  }, []);
-
   const fetchTransactions = async () => {
     try {
       const response = await fetch('/api/transactions');
@@ -42,6 +39,10 @@ export default function TransactionsPage() {
     }
   };
 
+  useEffect(() => {
+    queueMicrotask(() => void fetchTransactions());
+  }, []);
+
   const filteredTransactions = transactions.filter((t) =>
     t.transactionNumber.toLowerCase().includes(search.toLowerCase()) ||
     t.customer.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -49,7 +50,7 @@ export default function TransactionsPage() {
   );
 
   const getStatusBadge = (status: string) => {
-    const variants: any = {
+    const variants: Record<string, BadgeProps['variant']> = {
       DITERIMA: 'default',
       DIPROSES: 'warning',
       SELESAI: 'success',
@@ -100,55 +101,97 @@ export default function TransactionsPage() {
             </p>
           </div>
         ) : (
-          <div className="border border-[var(--border)] rounded-lg overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-[var(--background)]">
-                <tr>
-                  <th className="text-left p-3 text-sm font-medium text-[var(--text-secondary)]">No. Transaksi</th>
-                  <th className="text-left p-3 text-sm font-medium text-[var(--text-secondary)]">Pelanggan</th>
-                  <th className="text-left p-3 text-sm font-medium text-[var(--text-secondary)]">Tanggal</th>
-                  <th className="text-right p-3 text-sm font-medium text-[var(--text-secondary)]">Total</th>
-                  <th className="text-center p-3 text-sm font-medium text-[var(--text-secondary)]">Status</th>
-                  <th className="text-center p-3 text-sm font-medium text-[var(--text-secondary)]">Pembayaran</th>
-                  <th className="w-32"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredTransactions.map((transaction) => (
-                  <tr key={transaction.id} className="border-t border-[var(--border)] hover:bg-[var(--background)]">
-                    <td className="p-3 text-sm font-medium text-[var(--text-primary)]">{transaction.transactionNumber}</td>
-                    <td className="p-3 text-sm">
-                      <div className="text-[var(--text-primary)]">{transaction.customer.name}</div>
-                      <div className="text-xs text-[var(--text-secondary)]">{transaction.customer.phone}</div>
-                    </td>
-                    <td className="p-3 text-sm text-[var(--text-primary)]">
-                      {new Date(transaction.createdAt).toLocaleDateString('id-ID')}
-                    </td>
-                    <td className="p-3 text-sm text-right font-medium text-[var(--text-primary)]">
-                      Rp {transaction.totalAmount.toLocaleString('id-ID')}
-                    </td>
-                    <td className="p-3 text-center">
-                      {getStatusBadge(transaction.status)}
-                    </td>
-                    <td className="p-3 text-center">
-                      <Badge variant={transaction.paymentStatus === 'LUNAS' ? 'success' : 'warning'}>
-                        {transaction.paymentStatus}
-                      </Badge>
-                    </td>
-                    <td className="p-3 text-right">
-                      <Button
-                        variant="secondary"
-                        size="small"
-                        onClick={() => router.push(`/dashboard/transactions/${transaction.id}`)}
-                      >
-                        Detail
-                      </Button>
-                    </td>
+          <>
+            {/* Desktop Table */}
+            <div className="hidden md:block border border-[var(--border)] rounded-lg overflow-hidden">
+              <table className="w-full">
+                <thead className="bg-[var(--background)]">
+                  <tr>
+                    <th className="text-left p-3 text-sm font-medium text-[var(--text-secondary)]">No. Transaksi</th>
+                    <th className="text-left p-3 text-sm font-medium text-[var(--text-secondary)]">Pelanggan</th>
+                    <th className="text-left p-3 text-sm font-medium text-[var(--text-secondary)]">Tanggal</th>
+                    <th className="text-right p-3 text-sm font-medium text-[var(--text-secondary)]">Total</th>
+                    <th className="text-center p-3 text-sm font-medium text-[var(--text-secondary)]">Status</th>
+                    <th className="text-center p-3 text-sm font-medium text-[var(--text-secondary)]">Pembayaran</th>
+                    <th className="w-32"></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {filteredTransactions.map((transaction) => (
+                    <tr key={transaction.id} className="border-t border-[var(--border)] hover:bg-[var(--background)]">
+                      <td className="p-3 text-sm font-medium text-[var(--text-primary)]">{transaction.transactionNumber}</td>
+                      <td className="p-3 text-sm">
+                        <div className="text-[var(--text-primary)]">{transaction.customer.name}</div>
+                        <div className="text-xs text-[var(--text-secondary)]">{transaction.customer.phone}</div>
+                      </td>
+                      <td className="p-3 text-sm text-[var(--text-primary)]">
+                        {new Date(transaction.createdAt).toLocaleDateString('id-ID')}
+                      </td>
+                      <td className="p-3 text-sm text-right font-medium text-[var(--text-primary)]">
+                        Rp {transaction.totalAmount.toLocaleString('id-ID')}
+                      </td>
+                      <td className="p-3 text-center">
+                        {getStatusBadge(transaction.status)}
+                      </td>
+                      <td className="p-3 text-center">
+                        <Badge variant={transaction.paymentStatus === 'LUNAS' ? 'success' : 'warning'}>
+                          {transaction.paymentStatus}
+                        </Badge>
+                      </td>
+                      <td className="p-3 text-right">
+                        <Button
+                          variant="secondary"
+                          size="small"
+                          onClick={() => router.push(`/dashboard/transactions/${transaction.id}`)}
+                        >
+                          Detail
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Cards */}
+            <div className="md:hidden space-y-3">
+              {filteredTransactions.map((transaction) => (
+                <Card key={transaction.id} className="p-4">
+                  <div className="flex justify-between items-start mb-3">
+                    <div>
+                      <div className="font-bold text-[var(--text-primary)] mb-1">
+                        {transaction.transactionNumber}
+                      </div>
+                      <div className="text-sm text-[var(--text-primary)]">{transaction.customer.name}</div>
+                      <div className="text-xs text-[var(--text-secondary)]">{transaction.customer.phone}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-bold text-[var(--text-primary)]">
+                        Rp {transaction.totalAmount.toLocaleString('id-ID')}
+                      </div>
+                      <div className="text-xs text-[var(--text-secondary)] mt-1">
+                        {new Date(transaction.createdAt).toLocaleDateString('id-ID')}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 mb-3">
+                    {getStatusBadge(transaction.status)}
+                    <Badge variant={transaction.paymentStatus === 'LUNAS' ? 'success' : 'warning'}>
+                      {transaction.paymentStatus}
+                    </Badge>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="small"
+                    onClick={() => router.push(`/dashboard/transactions/${transaction.id}`)}
+                    className="w-full"
+                  >
+                    Lihat Detail
+                  </Button>
+                </Card>
+              ))}
+            </div>
+          </>
         )}
       </Card>
     </div>

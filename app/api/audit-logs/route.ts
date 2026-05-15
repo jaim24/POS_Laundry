@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 
 export async function GET(request: NextRequest) {
   try {
@@ -30,9 +31,9 @@ export async function GET(request: NextRequest) {
 
     const skip = (page - 1) * limit;
 
-    const where: any = {};
-    if (action) where.action = { contains: action, mode: 'insensitive' };
-    if (entity) where.entity = { contains: entity, mode: 'insensitive' };
+    const where: Prisma.AuditLogWhereInput = {};
+    if (action) where.action = { contains: action };
+    if (entity) where.entity = { contains: entity };
 
     const [auditLogs, total] = await prisma.$transaction([
       prisma.auditLog.findMany({

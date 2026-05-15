@@ -11,11 +11,9 @@ import {
   Clock,
   CheckCircle2,
   DollarSign,
-  MapPin,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import ThemeToggle from '@/components/ThemeToggle'; // <== tambahkan ini!
-import { useRouter } from 'next/navigation';
 
 interface Stats {
   todayTransactions: number;
@@ -24,9 +22,15 @@ interface Stats {
   todayRevenue: number;
 }
 
+interface TransactionSummary {
+  createdAt: string;
+  status: string;
+  paymentStatus: string;
+  totalAmount: number;
+}
+
 export default function DashboardPage() {
   const { user } = useAuth();
-  const router = useRouter();
 
   const [stats, setStats] = useState<Stats>({
     todayTransactions: 0,
@@ -41,16 +45,15 @@ export default function DashboardPage() {
       const data = await res.json();
 
       const today = new Date().toDateString();
-      const todayTx = data.transactions.filter(
-        (t: any) => new Date(t.createdAt).toDateString() === today,
-      );
+      const transactions = data.transactions as TransactionSummary[];
+      const todayTx = transactions.filter((t) => new Date(t.createdAt).toDateString() === today);
 
       setStats({
         todayTransactions: todayTx.length,
-        pendingOrders: data.transactions.filter((t: any) => t.status !== 'DIAMBIL').length,
-        completedOrders: data.transactions.filter((t: any) => t.status === 'SELESAI').length,
+        pendingOrders: transactions.filter((t) => t.status !== 'DIAMBIL').length,
+        completedOrders: transactions.filter((t) => t.status === 'SELESAI').length,
         todayRevenue: todayTx.reduce(
-          (sum: number, t: any) => sum + (t.paymentStatus === 'LUNAS' ? t.totalAmount : 0),
+          (sum, t) => sum + (t.paymentStatus === 'LUNAS' ? t.totalAmount : 0),
           0,
         ),
       });
@@ -61,7 +64,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (user?.role !== 'KURIR') {
-      fetchStats();
+      queueMicrotask(() => void fetchStats());
     }
   }, [user, fetchStats]);
 

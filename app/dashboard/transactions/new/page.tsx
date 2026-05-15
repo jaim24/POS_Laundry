@@ -35,10 +35,6 @@ export default function NewTransactionPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    fetchServices();
-  }, []);
-
   const fetchServices = async () => {
     try {
       const response = await fetch('/api/services');
@@ -48,6 +44,10 @@ export default function NewTransactionPage() {
       console.error('Fetch services error:', error);
     }
   };
+
+  useEffect(() => {
+    queueMicrotask(() => void fetchServices());
+  }, []);
 
   const handlePhoneChange = async (phone: string) => {
     setCustomerPhone(phone);
@@ -188,7 +188,7 @@ export default function NewTransactionPage() {
             <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4" style={{ fontFamily: 'var(--font-display)' }}>
               Item Layanan
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
               <Select
                 label="Layanan"
                 value={selectedService}
@@ -217,38 +217,65 @@ export default function NewTransactionPage() {
             </div>
 
             {items.length > 0 && (
-              <div className="border border-[var(--border)] rounded-lg overflow-hidden">
-                <table className="w-full">
-                  <thead className="bg-[var(--background)]">
-                    <tr>
-                      <th className="text-left p-3 text-sm font-medium text-[var(--text-secondary)]">Layanan</th>
-                      <th className="text-right p-3 text-sm font-medium text-[var(--text-secondary)]">Jumlah</th>
-                      <th className="text-right p-3 text-sm font-medium text-[var(--text-secondary)]">Harga</th>
-                      <th className="text-right p-3 text-sm font-medium text-[var(--text-secondary)]">Subtotal</th>
-                      <th className="w-16"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((item, index) => (
-                      <tr key={index} className="border-t border-[var(--border)]">
-                        <td className="p-3 text-sm">{item.serviceName}</td>
-                        <td className="p-3 text-sm text-right">{item.quantity}</td>
-                        <td className="p-3 text-sm text-right">Rp {item.unitPrice.toLocaleString('id-ID')}</td>
-                        <td className="p-3 text-sm text-right font-medium">Rp {item.subtotal.toLocaleString('id-ID')}</td>
-                        <td className="p-3 text-right">
-                          <Button
-                            variant="destructive"
-                            size="small"
-                            onClick={() => removeItem(index)}
-                          >
-                            Hapus
-                          </Button>
-                        </td>
+              <>
+                {/* Desktop Table */}
+                <div className="hidden md:block border border-[var(--border)] rounded-lg overflow-hidden">
+                  <table className="w-full">
+                    <thead className="bg-[var(--background)]">
+                      <tr>
+                        <th className="text-left p-3 text-sm font-medium text-[var(--text-secondary)]">Layanan</th>
+                        <th className="text-right p-3 text-sm font-medium text-[var(--text-secondary)]">Jumlah</th>
+                        <th className="text-right p-3 text-sm font-medium text-[var(--text-secondary)]">Harga</th>
+                        <th className="text-right p-3 text-sm font-medium text-[var(--text-secondary)]">Subtotal</th>
+                        <th className="w-16"></th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {items.map((item, index) => (
+                        <tr key={index} className="border-t border-[var(--border)]">
+                          <td className="p-3 text-sm text-[var(--text-primary)]">{item.serviceName}</td>
+                          <td className="p-3 text-sm text-right text-[var(--text-primary)]">{item.quantity}</td>
+                          <td className="p-3 text-sm text-right text-[var(--text-primary)]">Rp {item.unitPrice.toLocaleString('id-ID')}</td>
+                          <td className="p-3 text-sm text-right font-medium text-[var(--text-primary)]">Rp {item.subtotal.toLocaleString('id-ID')}</td>
+                          <td className="p-3 text-right">
+                            <Button
+                              variant="destructive"
+                              size="small"
+                              onClick={() => removeItem(index)}
+                            >
+                              Hapus
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile List */}
+                <div className="md:hidden space-y-3">
+                  {items.map((item, index) => (
+                    <div key={index} className="flex justify-between items-center p-3 bg-[var(--background)] rounded-lg border border-[var(--border)]">
+                      <div className="flex-1">
+                        <div className="text-sm font-medium text-[var(--text-primary)]">{item.serviceName}</div>
+                        <div className="text-xs text-[var(--text-secondary)]">{item.quantity}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-sm font-medium text-[var(--text-primary)]">Rp {item.subtotal.toLocaleString('id-ID')}</div>
+                        <div className="text-xs text-[var(--text-secondary)]">Rp {item.unitPrice.toLocaleString('id-ID')}/unit</div>
+                      </div>
+                      <Button
+                        variant="destructive"
+                        size="small"
+                        onClick={() => removeItem(index)}
+                        className="ml-2"
+                      >
+                        Hapus
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
           </Card>
         </div>

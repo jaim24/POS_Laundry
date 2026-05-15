@@ -11,10 +11,10 @@ interface AuditLog {
   id: string;
   action: string;
   entity: string;
- entityId: string;
- oldValue?: unknown;
- newValue?: unknown;
- ipAddress?: string;
+  entityId: string;
+  oldValue?: unknown;
+  newValue?: unknown;
+  ipAddress?: string;
   createdAt: string;
   user: {
     username: string;
@@ -50,7 +50,7 @@ export default function AuditLogsPage() {
      router.push('/dashboard');
      return;
    }
-   fetchAuditLogs();
+   queueMicrotask(() => void fetchAuditLogs());
  }, [user, router, fetchAuditLogs]);
 
   const getActionColor = (action: string) => {
@@ -137,7 +137,7 @@ export default function AuditLogsPage() {
                         <div>
                           <div className="text-xs font-medium text-[var(--text-secondary)] mb-2">Nilai Lama</div>
                           <pre className="text-xs bg-gray-50 p-3 rounded overflow-x-auto">
-                            {JSON.stringify(log.oldValue as any, null, 2)}
+                            {JSON.stringify(log.oldValue, null, 2)}
                           </pre>
                         </div>
                       )}
@@ -145,7 +145,7 @@ export default function AuditLogsPage() {
                         <div>
                           <div className="text-xs font-medium text-[var(--text-secondary)] mb-2">Nilai Baru</div>
                           <pre className="text-xs bg-gray-50 p-3 rounded overflow-x-auto">
-                            {JSON.stringify(log.newValue as any, null, 2)}
+                            {JSON.stringify(log.newValue, null, 2)}
                           </pre>
                         </div>
                       )}

@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyToken } from '@/lib/auth';
+import type { Prisma } from '@prisma/client';
+
+interface ServiceStat {
+  name: string;
+  count: number;
+  revenue: number;
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -27,7 +34,7 @@ export async function GET(request: NextRequest) {
     const endDate = searchParams.get('endDate');
     const branchId = searchParams.get('branchId');
 
-    const where: any = {};
+    const where: Prisma.TransactionWhereInput = {};
 
     if (startDate && endDate) {
       const start = new Date(startDate);
@@ -77,7 +84,7 @@ export async function GET(request: NextRequest) {
     });
 
     // Service statistics
-    const serviceStats: any = {};
+    const serviceStats: Record<string, ServiceStat> = {};
     transactions.forEach((t) => {
       t.items.forEach((item) => {
         const serviceName = item.service.name;
@@ -94,7 +101,7 @@ export async function GET(request: NextRequest) {
     });
 
     const topServices = Object.values(serviceStats)
-      .sort((a: any, b: any) => b.revenue - a.revenue)
+      .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 10);
 
     // Daily revenue

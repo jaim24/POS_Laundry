@@ -19,7 +19,8 @@ export function proxy(request: NextRequest) {
     if (payload) {
       return NextResponse.redirect(new URL('/dashboard', request.url));
     }
-    return NextResponse.redirect(new URL('/login', request.url));
+    // Allow access to landing page without login
+    return NextResponse.next();
   }
 
   if (!payload) {

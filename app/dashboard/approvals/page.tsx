@@ -52,7 +52,7 @@ export default function ApprovalsPage() {
       router.push('/dashboard');
       return;
     }
-    fetchApprovals();
+    queueMicrotask(() => void fetchApprovals());
   }, [user, router, fetchApprovals]);
 
   const handleProcess = async (id: string, action: 'APPROVED' | 'REJECTED') => {
@@ -182,17 +182,17 @@ export default function ApprovalsPage() {
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-4 border-t border-[var(--border-light)]">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pt-4 border-t border-[var(--border-light)] gap-3">
                 <div className="text-xs text-[var(--text-secondary)]">
                   {new Date(approval.createdAt).toLocaleString('id-ID')}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 w-full sm:w-auto">
                   <Button
                     variant="ghost"
                     size="small"
                     onClick={() => handleProcess(approval.id, 'REJECTED')}
                     disabled={processing === approval.id}
-                    className="text-red-600 hover:bg-red-50"
+                    className="flex-1 sm:flex-none text-red-600 hover:bg-red-50"
                   >
                     <XCircle className="w-4 h-4 mr-1" />
                     {processing === approval.id ? 'Memproses...' : 'Tolak'}
@@ -202,6 +202,7 @@ export default function ApprovalsPage() {
                     size="small"
                     onClick={() => handleProcess(approval.id, 'APPROVED')}
                     disabled={processing === approval.id}
+                    className="flex-1 sm:flex-none"
                   >
                     <CheckCircle className="w-4 h-4 mr-1" />
                     {processing === approval.id ? 'Memproses...' : 'Approve'}
