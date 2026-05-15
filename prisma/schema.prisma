@@ -1,0 +1,237 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Branch {
+  id        String   @id @default(cuid())
+  name      String
+  address   String?
+  phone     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users        User[]
+  transactions Transaction[]
+  shifts       Shift[]
+
+  @@map("branches")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  role      Role     @default(KASIR)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  failedLoginAttempts Int      @default(0)
+  lockedUntil        DateTime?
+
+  branchId  String?
+  branch    Branch?  @relation(fields: [branchId], references: [id])
+
+  transactionsKasir Transaction[] @relation("TransactionKasir")
+  transactionsKurir Transaction[] @relation("TransactionKurir")
+  
+  shiftsOpened Shift[] @relation("ShiftOpenedBy")
+  shiftsClosed Shift[] @relation("ShiftClosedBy")
+
+  approvalsRequested ApprovalRequest[] @relation("ApprovalRequestedBy")
+  approvalsHandled   ApprovalRequest[] @relation("ApprovalHandledBy")
+
+  statusChanges OrderStatusHistory[]
+
+  @@map("users")
+}
+
+enum Role {
+  OWNER
+  MANAGER
+  KEPALA_SHIFT
+  KASIR
+  KURIR
+}
+
+model Shift {
+  id          String    @id @default(cuid())
+  branchId    String
+  branch      Branch    @relation(fields: [branchId], references: [id])
+  openedAt    DateTime  @default(now())
+  closedAt    DateTime?
+  openedById  String
+  openedBy    User      @relation("ShiftOpenedBy", fields: [openedById], references: [id])
+  closedById  String?
+  closedBy    User?     @relation("ShiftClosedBy", fields: [closedById], references: [id])
+  startBalance Float    @default(0)
+  endBalance   Float?
+  status      ShiftStatus @default(OPEN)
+
+  @@map("shifts")
+}
+
+enum ShiftStatus {
+  OPEN
+  CLOSED
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  unit        String   // "kg", "item", "set"
+  price       Float
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  transactionItems TransactionItem[]
+
+  @@map("services")
+}
+
+model Customer {
+  id          String   @id @default(cuid())
+  name        String
+  phone       String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  transactions Transaction[]
+
+  @@map("customers")
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  transactionNumber String @unique
+  
+  branchId    String
+  branch      Branch   @relation(fields: [branchId], references: [id])
+
+  customerId  String
+  customer    Customer @relation(fields: [customerId], references: [id])
+  
+  kasirId     String
+  kasir       User     @relation("TransactionKasir", fields: [kasirId], references: [id])
+
+  kurirId     String?
+  kurir       User?    @relation("TransactionKurir", fields: [kurirId], references: [id])
+  
+  status      OrderStatus @default(DITERIMA)
+  deliveryStatus DeliveryStatus?
+  
+  paymentStatus PaymentStatus @default(BELUM_LUNAS)
+  paymentMethod PaymentMethod?
+  
+  totalAmount Float
+  discountPercentage Float? @default(0)
+  discountAmount Float? @default(0)
+  amountPaid  Float?
+  change      Float?
+  
+  isVoid      Boolean @default(false)
+  
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items       TransactionItem[]
+  statusHistory OrderStatusHistory[]
+  approvalRequests ApprovalRequest[]
+
+  @@map("transactions")
+}
+
+model ApprovalRequest {
+  id             String   @id @default(cuid())
+  transactionId  String
+  transaction    Transaction @relation(fields: [transactionId], references: [id])
+  
+  requestedById  String
+  requestedBy    User @relation("ApprovalRequestedBy", fields: [requestedById], references: [id])
+  
+  approvedById   String?
+  approvedBy     User? @relation("ApprovalHandledBy", fields: [approvedById], references: [id])
+  
+  type           ApprovalType
+  status         ApprovalStatus @default(PENDING)
+  
+  notes          String?
+  
+  createdAt      DateTime @default(now())
+  resolvedAt     DateTime?
+
+  @@map("approval_requests")
+}
+
+enum ApprovalType {
+  VOID
+  DISCOUNT_HIGH
+  REFUND
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model TransactionItem {
+  id            String   @id @default(cuid())
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  serviceId     String
+  service       Service @relation(fields: [serviceId], references: [id])
+  quantity      Float
+  unitPrice     Float
+  subtotal      Float
+  createdAt     DateTime @default(now())
+
+  @@map("transaction_items")
+}
+
+model OrderStatusHistory {
+  id            String   @id @default(cuid())
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  oldStatus     OrderStatus?
+  newStatus     OrderStatus
+  changedById   String
+  changedBy     User @relation(fields: [changedById], references: [id])
+  changedAt     DateTime @default(now())
+
+  @@map("order_status_history")
+}
+
+enum OrderStatus {
+  DITERIMA
+  DIPROSES
+  SELESAI
+  DIAMBIL
+}
+
+enum DeliveryStatus {
+  MENUNGGU_PICKUP
+  DI_PICKUP
+  DIKIRIM
+  TERKIRIM
+}
+
+enum PaymentStatus {
+  BELUM_LUNAS
+  LUNAS
+}
+
+enum PaymentMethod {
+  TUNAI
+  TRANSFER
+  QRIS
+}
